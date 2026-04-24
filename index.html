@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Dopaminas Draw Race Simulador v5.0</title>
+    <style>
+        :root {
+            --win-normal: #4169e1; --win-dark: #000080; --top-special: #00bfff;
+            --high: #add8e6; --safe: #dcdcdc; --low: #ffb6c1; --btm: #ff4500;
+            --elim: #ff0000; --winner: #ffff00; --runnerup: #c0c0c0; --quit: #800080;
+        }
+        
+        body { 
+            font-family: sans-serif; 
+            background: url('https://static.wikia.nocookie.net/croquirace/images/9/9d/DopaS4cast.webp/revision/latest/scale-to-width-down/1000?cb=20260126224420&path-prefix=pt') no-repeat center center fixed;
+            background-size: cover;
+            color: #333; margin: 0; padding: 20px; 
+        }
+
+        .container { 
+            max-width: 1300px; margin: auto; background: rgba(255, 255, 255, 0.96); 
+            padding: 25px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        h1 { text-align: center; color: #000; text-transform: uppercase; border-bottom: 3px solid #000; padding-bottom: 10px; margin-top: 0; }
+
+        .flex-layout { display: flex; gap: 20px; margin-bottom: 20px; }
+        .box { flex: 1; border: 1px solid #ccc; padding: 15px; border-radius: 8px; background: rgba(245, 245, 245, 0.9); }
+        .scroll-list { height: 280px; overflow-y: auto; border: 1px solid #bbb; padding: 10px; background: white; border-radius: 4px; }
+        
+        #searchInput { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 4px; border: 1px solid #aaa; box-sizing: border-box; font-weight: bold; }
+
+        .queen-pill { 
+            display: inline-block; padding: 6px 12px; margin: 4px; 
+            background: #fff; border-radius: 4px; cursor: pointer; font-size: 13px; 
+            border: 1px solid #aaa; font-weight: bold; transition: 0.2s;
+        }
+        .queen-pill:hover { background: var(--top-special); color: white; }
+        .selected { background: #000; color: white; border-color: #000; }
+
+        .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; font-size: 12px; font-weight: bold; }
+        .config-grid select { padding: 5px; width: 100%; margin-top: 4px; border-radius: 4px; border: 1px solid #ccc; }
+
+        .event-checks { grid-column: span 2; display: flex; flex-wrap: wrap; gap: 10px; background: #eee; padding: 8px; border-radius: 4px; margin-top: 5px; }
+        .event-checks label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+        .table-wrapper { overflow-x: auto; width: 100%; margin-top: 25px; }
+        table { width: 100%; border-collapse: collapse; background: white; min-width: 1000px; }
+        th, td { border: 1px solid #a2a9b1; padding: 8px; text-align: center; font-weight: bold; font-size: 11px; min-width: 70px; }
+        th { background: #eaecf0; color: #000; }
+        .ppe-col { background: #f2f2f2; width: 50px; font-size: 12px; color: #000; border-left: 2px solid #000; }
+
+        .challenge-label { display: block; font-size: 8px; color: #555; font-weight: normal; margin-top: 4px; text-transform: none; }
+        .mini-label { display: block; font-size: 8px; font-style: italic; font-weight: normal; margin-top: 4px; line-height: 1; opacity: 0.8; }
+
+        .WIN { background: var(--win-normal); color: white; }
+        .TOP2 { background: var(--top-special); color: black; }
+        .HIGH { background: var(--high); color: black; }
+        .SAFE { background: var(--safe); color: black; }
+        .LOW { background: var(--low); color: black; }
+        .BTM, .BTM2 { background: var(--btm); color: white; }
+        .ELIM { background: var(--elim); color: white; }
+        .WINNER { background: var(--winner); color: black; }
+        .RUNNERUP { background: var(--runnerup); color: black; }
+        .QUIT { background: var(--quit); color: white; }
+
+        button { padding: 12px; cursor: pointer; font-weight: bold; border-radius: 6px; border: 1px solid #666; transition: 0.3s; }
+        .btn-run { background: #000; color: white; width: 100%; font-size: 18px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Dopaminas Draw Race Simulador</h1>
+
+    <div class="flex-layout">
+        <div class="box">
+            <h3>Banco de Queens</h3>
+            <input type="text" id="searchInput" placeholder="🔍 Pesquisar queen..." onkeyup="filterQueens()">
+            <div id="dbList" class="scroll-list"></div>
+        </div>
+        
+        <div class="box">
+            <h3>Configurações (<span id="count">0</span> queens)</h3>
+            <div id="selectedList" class="scroll-list" style="height: 100px; margin-bottom: 15px;"></div>
+            
+            <div class="config-grid">
+                <label>Formato Final: 
+                    <select id="finaleSize">
+                        <option value="2">TOP 2</option>
+                        <option value="3" selected>TOP 3</option>
+                        <option value="4">TOP 4</option>
+                        <option value="5">TOP 5</option>
+                    </select>
+                </label>
+                <label>Premiere: 
+                    <select id="premiereType">
+                        <option value="normal">Normal</option>
+                        <option value="split">Split (Sem Elim.)</option>
+                    </select>
+                </label>
+                <label>Eliminação: 
+                    <select id="formatSelect">
+                        <option value="standard">Standard (BTM2)</option>
+                        <option value="legacy">Legacy (Top 2)</option>
+                    </select>
+                </label>
+                
+                <div class="event-checks">
+                    <label><input type="checkbox" id="checkDouble" checked> Double Shantay/Sashay</label>
+                    <label><input type="checkbox" id="checkQuit" checked> Desistências (QUIT)</label>
+                    <label><input type="checkbox" id="checkNonElim"> Top 2 Non-Elim Aleatório</label>
+                </div>
+            </div>
+
+            <button class="btn-run" onclick="runSimulation()">SIMULAR TEMPORADA</button>
+            <button onclick="clearAll()" style="width:100%; margin-top:5px">Resetar Elenco</button>
+        </div>
+    </div>
+
+    <div id="tableOutput"></div>
+</div>
+
+<script>
+const QUEENS_DB = ["Umuarama", "Debora The Crystal", "Mama V", "Átomo", "Morango", "Wismut", "Adrenaline", "Loyalt", "Carmine", "Minerva", "Outono", "Vallery", "Lovy", "Unique", "Belle Buvelle", "Vincent", "Alexa Blake", "Rhaya", "Cristina e as Jóias", "Daphne Kendoll", "Venus Blec", "Zerrore 404 Viruz", "Feffa Laffair", "Milk Supamadre", "Iman", "Blondy Blunch", "Yours Truly", "Anya Intervention", "Mizxs Envy", "Lavinia", "Imug", "Fabulous Feuer", "Cherry", "Harphya", "Miranda Torres", "Karma Deluxe", "Imelda Shell", "Scarlet Fever", "Berlim", "Lin Thequaria", "Marmelady", "Le Petit", "Joji", "Marjorie", "Chris Kortree", "Gallatea", "Siwik", "A.R.T.", "Yugoslavia", "Theresa Bauhaus", "Dopamina", "Nath Owl", "Melanina", "Nix", "Karma Lee", "Gem Sunshine", "Lizzergika", "Jade Eccentric", "Summer", "Agness", "Alice Hitobashira", "Pearl", "Madnix", "DJ Milla", "Jack Love", "Brianna", "Luxystars", "Menuchun", "Chora Pendrive", "Eriol", "Violet Fire", "Eye Cunt", "Ameba Glitch", "Kira Shhá", "Mana Mour", "Sys", "Verglarashian", "Leona cappuccino", "Pumpkin", "Mort Vivants", "Reflekta Moony", "Grimhilde", "Destiny Chips", "Komany Behamfil", "Heather", "Storm Angel", "Organza", "Lila Chameleon", "Grace Sephia", "Pamela Ploc", "Bibi Bispo", "Eugenia", "Samanta Beyblade", "Inm Sonia", "Cleo", "Gomorra", "Birila", "Johanna", "Yumeko", "Amai", "Lavie", "Dekka Pitada", "Alice Petals", "Kyla LaPurr", "Lilach", "Prado de Violetas", "Fancie", "Jhayceen Storm", "Kors", "Bossy", "Eleotéria", "Elustra", "Makanani", "Nameless", "Dazzler", "Diwwa", "Nebulla Blec", "Thassa Star", "Magkargo", "Diesel", "Marsh Moon", "Luxianna De Luvv", "Monet De Hann", "Blonky"];
+const CHALLENGES = ["Design", "Photoshoot", "Runway", "Makeover", "Ball", "Remix", "Talent Show", "Girl Group", "Char. Design", "Roast", "Rusical", "Lalaparuza", "Face-Off Design", "Snatch Game", "Acting"];
+
+let selectedNames = [];
+
+function renderDB() {
+    const uniqueDB = [...new Set(QUEENS_DB)].sort((a, b) => a.localeCompare(b));
+    document.getElementById("dbList").innerHTML = uniqueDB.map(name => `<div class="queen-pill" onclick="toggleQueen('${name}')">${name}</div>`).join('');
+}
+
+function filterQueens() {
+    let input = document.getElementById("searchInput").value.toLowerCase();
+    let pills = document.getElementById("dbList").getElementsByClassName("queen-pill");
+    for (let pill of pills) pill.style.display = pill.innerText.toLowerCase().includes(input) ? "" : "none";
+}
+
+function toggleQueen(name) {
+    selectedNames.includes(name) ? selectedNames = selectedNames.filter(n => n !== name) : selectedNames.push(name);
+    updateSelected();
+}
+
+function updateSelected() {
+    document.getElementById("count").innerText = selectedNames.length;
+    document.getElementById("selectedList").innerHTML = selectedNames.map(name => `<div class="queen-pill selected" onclick="toggleQueen('${name}')">${name} ✕</div>`).join('');
+}
+
+function clearAll() { selectedNames = []; updateSelected(); document.getElementById("tableOutput").innerHTML = ""; }
+
+function calculatePPE(track) {
+    const values = { "WIN": 5, "TOP2": 4.5, "HIGH": 4, "SAFE": 3, "LOW": 2, "BTM": 1, "BTM2": 1, "ELIM": 0, "QUIT": 0 };
+    let totalPoints = 0;
+    let episodesCounted = 0;
+
+    track.forEach(item => {
+        if (values[item.status] !== undefined) {
+            totalPoints += values[item.status];
+            episodesCounted++;
+        }
+    });
+
+    return episodesCounted > 0 ? (totalPoints / episodesCounted).toFixed(2) : "0.00";
+}
+
+function runSimulation() {
+    let fSize = parseInt(document.getElementById("finaleSize").value);
+    if (selectedNames.length <= fSize) return alert("Adicione mais queens!");
+    
+    let cast = selectedNames.map(name => ({ name, track: [], out: false, rank: 99, winHistory: 0 }));
+    let epsData = [];
+    let active = [...cast];
+    let epCount = 1;
+
+    const premiereType = document.getElementById("premiereType").value;
+    const format = document.getElementById("formatSelect").value;
+    const allowDouble = document.getElementById("checkDouble").checked;
+    const allowQuit = document.getElementById("checkQuit").checked;
+    const allowNonElim = document.getElementById("checkNonElim").checked;
+
+    while (active.length > fSize) {
+        let isSplit = (premiereType === "split" && (epCount === 1 || epCount === 2));
+        let isNonElimEp = allowNonElim && Math.random() < 0.1 && epCount > 2 && active.length > fSize + 2;
+        let challenge = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
+        epsData.push({ num: epCount, name: isSplit ? challenge + " (Split)" : (isNonElimEp ? challenge + " (Non-Elim)" : challenge) });
+
+        let participants = active;
+        if (isSplit) {
+            let half = Math.ceil(cast.length / 2);
+            participants = (epCount === 1) ? active.slice(0, half) : active.slice(half);
+        }
+
+        let epMiniWinner = (Math.random() < 0.4) ? participants[Math.floor(Math.random() * participants.length)] : null;
+        participants.forEach(q => q.score = (Math.random() * 10) - (q.winHistory * 1.5));
+        participants.sort((a,b) => b.score - a.score);
+
+        let quitter = (allowQuit && Math.random() < 0.04 && !isSplit && active.length > fSize + 1) ? participants[Math.floor(Math.random() * participants.length)] : null;
+
+        participants.forEach((q, idx) => {
+            let res = "SAFE";
+            if (q === quitter) { res = "QUIT"; q.out = true; q.rank = active.length; }
+            else if (isSplit || isNonElimEp) {
+                if (idx === 0) { res = "WIN"; q.winHistory++; }
+                else if (idx === 1) res = isNonElimEp ? "TOP2" : "HIGH";
+                else if (idx === 2) res = "HIGH";
+                else if (idx === participants.length - 1 && isSplit) res = "LOW";
+            } else {
+                let roll = Math.random();
+                if (format === "legacy") {
+                    if (idx === 0) { res = "WIN"; q.winHistory++; }
+                    else if (idx === 1) { res = "TOP2"; q.winHistory += 0.5; }
+                    else if (idx === 2) res = "HIGH";
+                    else if (idx === participants.length - 1) { res = "ELIM"; q.out = true; q.rank = active.length; }
+                    else if (idx === participants.length - 2) res = "BTM";
+                    else if (idx === participants.length - 3) res = "LOW";
+                } else {
+                    if (idx === 0) { res = "WIN"; q.winHistory++; }
+                    else if (idx === 1 || idx === 2) res = "HIGH";
+                    else if (idx === participants.length - 1) {
+                        if (allowDouble && roll < 0.05 && active.length > fSize + 1) res = "BTM2";
+                        else { res = "ELIM"; q.out = true; q.rank = active.length; }
+                    } else if (idx === participants.length - 2) {
+                        if (allowDouble && roll > 0.95 && active.length > fSize + 2) { res = "ELIM"; q.out = true; q.rank = active.length; }
+                        else res = "BTM2";
+                    } else if (idx === participants.length - 3) res = "LOW";
+                }
+            }
+            q.track.push({ status: res, mini: (q === epMiniWinner) });
+        });
+
+        active.forEach(q => { if (q.track.length < epsData.length) q.track.push({ status: "-", mini: false }); });
+        active = active.filter(q => !q.out);
+        epCount++;
+    }
+
+    epsData.push({ num: "FINALE", name: "Grand Finale" });
+    active.sort((a,b) => b.winHistory - a.winHistory);
+    active.forEach((q, i) => {
+        q.track.push({ status: i === 0 ? "WINNER" : "RUNNERUP", mini: false });
+        q.rank = i + 1;
+    });
+
+    renderTable(cast, epsData);
+}
+
+function renderTable(queens, eps) {
+    let sorted = [...queens].sort((a, b) => a.rank - b.rank);
+    let h = `<div class="table-wrapper"><table><tr><th>Contestant</th>`;
+    eps.forEach(e => h += `<th>Ep.${e.num}<span class="challenge-label">${e.name}</span></th>`);
+    h += `<th class="ppe-col">PPE</th></tr>`;
+
+    sorted.forEach(q => {
+        h += `<tr><td style="text-align:left; background: #f9f9f9; padding-left:10px;"><b>${q.name}</b></td>`;
+        eps.forEach((_, i) => {
+            let data = q.track[i] || { status: "-", mini: false };
+            let miniTxt = data.mini ? `<span class="mini-label">Mini Chall. Winner</span>` : "";
+            let statusTxt = data.status === "RUNNERUP" ? "RU" : data.status;
+            h += `<td class="${data.status}">${statusTxt}${miniTxt}</td>`;
+        });
+        h += `<td class="ppe-col">${calculatePPE(q.track)}</td></tr>`;
+    });
+    document.getElementById("tableOutput").innerHTML = h + "</table></div>";
+}
+
+renderDB();
+</script>
+</body>
+</html>
